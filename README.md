@@ -16,7 +16,8 @@
 - **单实例防多开 & 系统托盘常驻**：Windows 内核级命名互斥锁（Named Mutex）防止重复运行；点击关闭按钮最小化至托盘，开机支持静默驻留后台拉起全部自启项。
 
 ---
-<img width="1900" height="1021" alt="主界面" src="https://github.com/user-attachments/assets/04d691b4-964c-48fb-a340-af9400fec6e9" />
+<img width="1900" height="1021" alt="主界面" src="https://github.com/user-attachments/assets/a8c51a8b-25c2-4607-b71e-1a4d2b788640" />
+
 <img width="1900" height="1021" alt="卡片界面" src="https://github.com/user-attachments/assets/c75ac7b0-fcea-4c34-be3f-990b826c981c" />
 ---
 
