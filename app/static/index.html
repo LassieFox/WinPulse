@@ -1,0 +1,2667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WinPulse</title>
+  <style>
+    :root {
+      --bg-base: #09090b;
+      --bg-sidebar: #0e0e11;
+      --bg-surface: #131316;
+      --bg-surface-hover: #18181c;
+      --bg-elevated: #1c1c21;
+      --bg-terminal: #070709;
+      --border-subtle: rgba(255, 255, 255, 0.07);
+      --border-default: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.18);
+
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --text-faint: #52525b;
+
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.14);
+      --accent-text: #818cf8;
+
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.12);
+      --green-border: rgba(34, 197, 94, 0.25);
+
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.12);
+      --red-border: rgba(239, 68, 68, 0.28);
+
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.12);
+
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.12);
+
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --topbar-h: 48px;
+      --sidebar-w: 236px;
+      --sidebar-collapsed-w: 60px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 全局自定义极细暗黑滚动条 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+    .mono {
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+    }
+
+    /* ================= 左侧可折叠侧边栏 ================= */
+    .sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+      z-index: 20;
+    }
+    .sidebar.collapsed {
+      width: var(--sidebar-collapsed-w);
+    }
+
+    .sidebar-header {
+      height: var(--topbar-h);
+      padding: 0 12px 0 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .sidebar.collapsed .sidebar-header {
+      padding: 0;
+      justify-content: center;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .sidebar.collapsed .brand {
+      display: none;
+    }
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #f4f4f5 0%, #a1a1aa 100%);
+      color: #09090b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sidebar.collapsed .sidebar-nav {
+      padding: 10px 7px;
+      align-items: center;
+    }
+
+    .nav-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 8px 6px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      white-space: nowrap;
+    }
+    .sidebar.collapsed .nav-section-header {
+      padding: 10px 0 6px;
+      justify-content: center;
+    }
+    .sidebar.collapsed .nav-section-header span {
+      display: none;
+    }
+
+    .nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      height: 34px;
+      padding: 0 9px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      border: 1px solid transparent;
+    }
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--text-primary);
+    }
+    .nav-item.active {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+      font-weight: 500;
+      border-color: rgba(255, 255, 255, 0.06);
+    }
+    .sidebar.collapsed .nav-item {
+      width: 42px;
+      height: 38px;
+      padding: 0;
+      justify-content: center;
+    }
+    .sidebar.collapsed .nav-item-label,
+    .sidebar.collapsed .nav-item-meta,
+    .sidebar.collapsed .nav-quick-btn {
+      display: none !important;
+    }
+    .nav-item-label {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 12.5px;
+    }
+    .nav-item-meta {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .nav-count-pill {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+    }
+    .nav-web-hint {
+      color: var(--text-faint);
+      display: inline-flex;
+      opacity: 0.75;
+    }
+    .nav-quick-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .nav-quick-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--text-primary);
+    }
+    .nav-item:hover .nav-quick-btn {
+      display: inline-flex;
+    }
+    .nav-item:hover .nav-web-hint {
+      display: none;
+    }
+
+    /* 折叠模式下的字母头像 + 状态点 */
+    .collapsed-avatar {
+      display: none;
+      position: relative;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-weight: 600;
+      align-items: center;
+      justify-content: center;
+    }
+    .sidebar.collapsed .collapsed-avatar {
+      display: flex;
+    }
+    .sidebar.collapsed .expanded-dot {
+      display: none;
+    }
+    .collapsed-avatar .mini-dot {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid var(--bg-sidebar);
+      background: var(--text-faint);
+    }
+    .collapsed-avatar .mini-dot.running { background: var(--green); }
+    .collapsed-avatar .mini-dot.external { background: var(--cyan); }
+    .collapsed-avatar .mini-dot.crashed { background: var(--red); }
+    .collapsed-avatar .mini-dot.starting { background: var(--amber); }
+
+    /* 状态呼吸灯 */
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #52525b;
+      flex-shrink: 0;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    .status-dot.running {
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.55);
+    }
+    .status-dot.external {
+      background: var(--cyan);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+    }
+    .status-dot.starting {
+      background: var(--amber);
+      box-shadow: 0 0 6px rgba(245, 158, 11, 0.5);
+    }
+    .status-dot.crashed {
+      background: var(--red);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.55);
+    }
+
+    .nav-add-btn {
+      margin-top: 6px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border-default);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nav-add-btn:hover {
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-primary);
+    }
+    .sidebar.collapsed .nav-add-btn {
+      width: 38px;
+      height: 34px;
+    }
+    .sidebar.collapsed .nav-add-btn span {
+      display: none;
+    }
+
+    /* 侧边栏底部状态与快捷操作 */
+    .sidebar-footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 10px 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .sidebar.collapsed .sidebar-footer {
+      padding: 10px 8px;
+      align-items: center;
+    }
+    .sys-mini-meters {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 9px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-subtle);
+    }
+    .sidebar.collapsed .sys-mini-meters,
+    .sidebar.collapsed .autostart-row {
+      display: none;
+    }
+    .meter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+    }
+    .meter-label {
+      color: var(--text-muted);
+      width: 30px;
+      flex-shrink: 0;
+    }
+    .meter-bar {
+      flex: 1;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--text-secondary);
+      transition: width 0.4s ease, background 0.3s ease;
+    }
+    .meter-val {
+      color: var(--text-secondary);
+      width: 34px;
+      text-align: right;
+      font-size: 11px;
+    }
+
+    .autostart-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 4px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+    .autostart-row:hover {
+      color: var(--text-primary);
+    }
+    .autostart-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* 精致开关 Switch */
+    .switch {
+      width: 30px;
+      height: 17px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      position: relative;
+      transition: background 0.2s ease;
+      flex-shrink: 0;
+    }
+    .switch.active {
+      background: var(--green);
+    }
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+    .switch.active::after {
+      transform: translateX(13px);
+    }
+
+    .sidebar-quick-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .sidebar.collapsed .sidebar-quick-bar {
+      grid-template-columns: 1fr;
+      width: 100%;
+    }
+
+    /* ================= 通用按钮与图标按钮 ================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border-default);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: #25252b;
+      border-color: var(--border-strong);
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    .btn-primary {
+      background: #f4f4f5;
+      color: #09090b;
+      border-color: transparent;
+      font-weight: 600;
+    }
+    .btn-primary:hover {
+      background: #ffffff;
+      border-color: transparent;
+    }
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-secondary);
+    }
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      border-color: transparent;
+    }
+    .btn-success-soft {
+      background: var(--green-soft);
+      color: #4ade80;
+      border-color: var(--green-border);
+    }
+    .btn-success-soft:hover {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+    .btn-danger-soft {
+      background: var(--red-soft);
+      color: #f87171;
+      border-color: var(--red-border);
+    }
+    .btn-danger-soft:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+    .btn-danger-solid {
+      background: #dc2626;
+      color: #fff;
+      border-color: transparent;
+    }
+    .btn-danger-solid:hover {
+      background: #b91c1c;
+    }
+    .btn-sm {
+      height: 27px;
+      padding: 0 9px;
+      font-size: 11.5px;
+    }
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.14s ease;
+      flex-shrink: 0;
+    }
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-primary);
+    }
+    .icon-btn.bordered {
+      border-color: var(--border-subtle);
+      background: rgba(255, 255, 255, 0.025);
+    }
+    .icon-btn.bordered:hover {
+      border-color: var(--border-default);
+      background: rgba(255, 255, 255, 0.07);
+    }
+    .icon-btn.active-toggle {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border-color: rgba(99, 102, 241, 0.3);
+    }
+    .icon-btn.danger-hover:hover {
+      background: var(--red-soft);
+      color: #f87171;
+    }
+    .divider-v {
+      width: 1px;
+      height: 16px;
+      background: var(--border-subtle);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    /* ================= 右侧主工作区 ================= */
+    .workspace {
+      flex: 1;
+      min-width: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-base);
+      position: relative;
+    }
+    .pane {
+      display: none;
+      flex: 1;
+      height: 100%;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .pane.active {
+      display: flex;
+    }
+
+    /* 统一单行极简顶栏 (仅 48px 高！) */
+    .topbar {
+      height: var(--topbar-h);
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(9, 9, 11, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .topbar-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-inline-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding-left: 10px;
+      border-left: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+    .topbar-center {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* 状态徽标 */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+    .status-pill.running {
+      background: var(--green-soft);
+      color: #4ade80;
+    }
+    .status-pill.external {
+      background: var(--cyan-soft);
+      color: #7dd3fc;
+    }
+    .btn-cyan-soft {
+      background: var(--cyan-soft);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.28);
+    }
+    .btn-cyan-soft:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .status-pill.stopped {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+    }
+    .status-pill.starting {
+      background: var(--amber-soft);
+      color: #fbbf24;
+    }
+    .status-pill.crashed {
+      background: var(--red-soft);
+      color: #f87171;
+    }
+
+    /* 分段切换胶囊 (终端 / Web) */
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg-btn:hover {
+      color: var(--text-primary);
+    }
+    .seg-btn.active {
+      background: #27272a;
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    /* ================= 概览视图 ================= */
+    .overview-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px 28px;
+    }
+    .overview-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text-muted);
+      font-size: 11.5px;
+    }
+    .kpi-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .kpi-value {
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .kpi-bar {
+      height: 3px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .kpi-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.45s ease;
+    }
+
+    .section-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(335px, 1fr));
+      gap: 12px;
+    }
+    .svc-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .svc-card:hover {
+      border-color: var(--border-default);
+      background: var(--bg-surface-hover);
+    }
+    .svc-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .svc-identity {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 0;
+    }
+    .svc-identity .status-dot {
+      margin-top: 6px;
+    }
+    .svc-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .svc-cmd {
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 245px;
+    }
+
+    .svc-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .svc-metric-cell {
+      background: rgba(9, 9, 11, 0.55);
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .svc-metric-label {
+      font-size: 10px;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .svc-metric-val {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .svc-tags {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 20px;
+    }
+    .meta-tag {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--text-muted);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .meta-tag.accent {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border-color: rgba(99, 102, 241, 0.22);
+    }
+    .meta-tag.green {
+      background: var(--green-soft);
+      color: #4ade80;
+      border-color: rgba(34, 197, 94, 0.2);
+    }
+    .meta-tag.warn {
+      background: var(--amber-soft);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.22);
+    }
+
+    .svc-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      margin-top: auto;
+    }
+    .svc-actions-left,
+    .svc-actions-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* ================= 终端视图 ================= */
+    .term-search-box {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .term-search-box svg {
+      position: absolute;
+      left: 8px;
+      color: var(--text-faint);
+      pointer-events: none;
+    }
+    .term-search-input {
+      height: 26px;
+      width: 150px;
+      padding: 0 8px 0 26px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, width 0.2s;
+    }
+    .term-search-input:focus {
+      border-color: var(--border-strong);
+      width: 195px;
+    }
+    .term-search-input::placeholder {
+      color: var(--text-faint);
+    }
+
+    .web-url-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      max-width: 220px;
+      padding: 0 9px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 11px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .web-url-chip:hover {
+      border-color: var(--border-default);
+      color: var(--text-primary);
+    }
+    .web-url-chip span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .terminal-wrap {
+      flex: 1;
+      overflow-y: auto;
+      background: var(--bg-terminal);
+      padding: 12px 16px 20px;
+      font-size: 12.5px;
+      line-height: 1.62;
+      user-select: text;
+    }
+    .log-line {
+      padding: 1px 6px;
+      border-radius: 3px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: #d4d4d8;
+    }
+    .log-line:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .log-line.is-error {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.08);
+    }
+    .log-line.is-warn {
+      color: #fcd34d;
+    }
+    .log-line.is-info {
+      color: #a7f3d0;
+    }
+    .log-line.is-sys {
+      color: #a5b4fc;
+      margin-top: 3px;
+    }
+    .log-line.hidden-filter {
+      display: none;
+    }
+    .log-ts {
+      color: #52525b;
+      margin-right: 8px;
+      user-select: none;
+    }
+    .term-empty {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text-faint);
+      font-size: 12.5px;
+    }
+
+    /* ================= Web 内嵌视图 ================= */
+    .web-wrap {
+      display: none;
+      flex: 1;
+      height: 100%;
+      flex-direction: column;
+      background: var(--bg-base);
+      position: relative;
+    }
+    .web-wrap.active {
+      display: flex;
+    }
+    .web-iframe {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #ffffff;
+    }
+    .web-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--text-muted);
+      padding: 24px;
+      text-align: center;
+    }
+    .web-empty-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+    .web-empty h3 {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .web-empty p {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      max-width: 360px;
+    }
+
+    /* ================= 弹窗 Modal ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+    .modal-backdrop.active {
+      display: flex;
+    }
+    .modal-dialog {
+      width: 100%;
+      max-width: 540px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: modalIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-dialog.confirm-dialog {
+      max-width: 400px;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h2 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .modal-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(9, 9, 11, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field label {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .field-hint {
+      font-size: 11px;
+      color: var(--text-faint);
+    }
+    .input-row {
+      display: flex;
+      gap: 6px;
+    }
+    .input {
+      flex: 1;
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-default);
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .input:focus {
+      border-color: var(--accent);
+    }
+    .input::placeholder {
+      color: var(--text-faint);
+    }
+    .field-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .switch-card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 2px;
+    }
+    .switch-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: rgba(9, 9, 11, 0.45);
+      cursor: pointer;
+    }
+    .switch-card:hover {
+      border-color: var(--border-default);
+    }
+    .switch-card-text {
+      display: flex;
+      flex-direction: column;
+    }
+    .switch-card-title {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+    .switch-card-sub {
+      font-size: 10.5px;
+      color: var(--text-faint);
+    }
+
+    /* ================= Toast 轻提示 ================= */
+    .toast-stack {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 300;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      background: #18181b;
+      border: 1px solid var(--border-default);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      color: var(--text-primary);
+      font-size: 12px;
+      animation: toastIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toast.out {
+      opacity: 0;
+      transform: translateY(6px);
+      transition: all 0.2s ease;
+    }
+    .toast-icon-ok { color: var(--green); }
+    .toast-icon-err { color: var(--red); }
+    .toast-icon-info { color: var(--accent-text); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      padding: 56px 20px;
+      text-align: center;
+      border: 1px dashed var(--border-subtle);
+      border-radius: var(--radius-lg);
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= 左侧可折叠侧边栏 ================= -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+        </div>
+        <span class="brand-name">WinPulse</span>
+      </div>
+      <button class="icon-btn" id="collapseSidebarBtn" onclick="toggleSidebar()" title="折叠 / 展开侧边栏">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>
+        </svg>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <!-- 运行概览入口 -->
+      <div class="nav-item active" id="nav-overview" onclick="switchTab('overview')" title="运行概览">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+          <rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>
+        </svg>
+        <span class="nav-item-label">运行概览</span>
+        <div class="nav-item-meta">
+          <span class="nav-count-pill tabular" id="navRunningBadge">0/0</span>
+        </div>
+      </div>
+
+      <div class="nav-section-header">
+        <span>托管服务</span>
+        <button class="icon-btn" style="width:20px;height:20px;" onclick="openAddModal()" title="添加新程序">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14"/><path d="M12 5v14"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 动态程序列表 -->
+      <div id="sidebarServiceList" style="display:flex; flex-direction:column; gap:2px; width:100%;"></div>
+
+      <button class="nav-add-btn" onclick="openAddModal()" title="添加新程序或脚本">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14"/><path d="M12 5v14"/>
+        </svg>
+        <span>添加程序</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <!-- 系统资源迷你指示器 -->
+      <div class="sys-mini-meters">
+        <div class="meter-row">
+          <span class="meter-label">CPU</span>
+          <div class="meter-bar"><div class="meter-fill" id="miniCpuBar"></div></div>
+          <span class="meter-val tabular" id="miniCpuVal">--%</span>
+        </div>
+        <div class="meter-row">
+          <span class="meter-label">RAM</span>
+          <div class="meter-bar"><div class="meter-fill" id="miniMemBar"></div></div>
+          <span class="meter-val tabular" id="miniMemVal">--%</span>
+        </div>
+      </div>
+
+      <!-- Windows 开机自启开关 -->
+      <div class="autostart-row" id="autostartToggleBtn" title="切换是否随 Windows 静默开机自启">
+        <div class="autostart-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>
+          </svg>
+          <span>开机自启</span>
+        </div>
+        <div class="switch" id="autostartIndicator"></div>
+      </div>
+
+      <!-- 底部三联快捷操作 -->
+      <div class="sidebar-quick-bar">
+        <button class="icon-btn bordered" style="width:100%;" onclick="startAll()" title="一键启动全部服务">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="6 3 20 12 6 21 6 3"/>
+          </svg>
+        </button>
+        <button class="icon-btn bordered" style="width:100%;" onclick="stopAll()" title="一键停止全部服务">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="14" height="14" x="5" y="5" rx="2"/>
+          </svg>
+        </button>
+        <button class="icon-btn bordered" style="width:100%;" onclick="openLogFolder()" title="打开本地日志文件夹">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= 右侧工作区 ================= -->
+  <div class="workspace" id="mainContainer">
+
+    <!-- 1. 运行概览面板 -->
+    <section class="pane active" id="pane-overview">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="topbar-title">运行概览</span>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-sm btn-success-soft" onclick="startAll()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+            全部启动
+          </button>
+          <button class="btn btn-sm btn-danger-soft" onclick="stopAll()">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="5" y="5" rx="2"/></svg>
+            全部停止
+          </button>
+          <div class="divider-v"></div>
+          <button class="btn btn-sm btn-primary" onclick="openAddModal()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            添加程序
+          </button>
+        </div>
+      </header>
+
+      <div class="overview-scroll">
+        <div class="overview-inner">
+          <!-- KPI 指标卡 -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span>系统 CPU</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg>
+              </div>
+              <div class="kpi-main">
+                <span class="kpi-value tabular" id="kpiCpu">--%</span>
+                <span class="kpi-sub">实时负载</span>
+              </div>
+              <div class="kpi-bar"><div class="kpi-bar-fill" id="kpiCpuBar" style="background: var(--cyan);"></div></div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span>物理内存</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19v-3M10 19v-3M14 19v-3M18 19v-3M8 11V9M16 11V9M12 11V9M2 15h20M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1.1a2 2 0 0 0 0 3.837V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5.1a2 2 0 0 0 0-3.837Z"/></svg>
+              </div>
+              <div class="kpi-main">
+                <span class="kpi-value tabular" id="kpiMemPct">--%</span>
+                <span class="kpi-sub tabular" id="kpiMemDetail">-- / -- GB</span>
+              </div>
+              <div class="kpi-bar"><div class="kpi-bar-fill" id="kpiMemBar" style="background: var(--accent-text);"></div></div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span>托管进程</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+              </div>
+              <div class="kpi-main">
+                <span class="kpi-value tabular" id="kpiActive">0 / 0</span>
+                <span class="kpi-sub" id="kpiActiveSub">运行中</span>
+              </div>
+              <div class="kpi-bar"><div class="kpi-bar-fill" id="kpiActiveBar" style="background: var(--green);"></div></div>
+            </div>
+          </div>
+
+          <div class="section-bar">
+            <div class="section-title">
+              <span>全部服务</span>
+              <span class="nav-count-pill tabular" id="serviceCountTag">0</span>
+            </div>
+            <button class="icon-btn" onclick="fetchStatus(true)" title="立即刷新状态">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+            </button>
+          </div>
+
+          <div class="cards-grid" id="cardsGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 各服务专属工作台面板动态挂载在此 -->
+  </div>
+
+  <!-- ================= 添加 / 编辑程序弹窗 ================= -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modalTitle">添加程序</h2>
+        <button class="icon-btn" onclick="closeEditModal()" title="关闭">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editId" />
+
+        <div class="field">
+          <label>程序名称</label>
+          <input type="text" id="editName" class="input" placeholder="如：Kavita 漫画阅读服务 / FRP 穿透" />
+        </div>
+
+        <div class="field">
+          <label>执行命令或程序路径 *</label>
+          <div class="input-row">
+            <input type="text" id="editCmd" class="input mono" placeholder="如：E:\Kavita\Kavita.exe 或 node" />
+            <button type="button" class="btn desktop-only-btn" style="display:none; height:34px;" onclick="browseExeFile()">浏览</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>命令行参数</label>
+          <input type="text" id="editArgs" class="input mono" placeholder="可选，如：-c frpc.toml 或 src/main.js" />
+        </div>
+
+        <div class="field">
+          <label>工作目录</label>
+          <div class="input-row">
+            <input type="text" id="editCwd" class="input mono" placeholder="留空则自动推断为程序所在目录" />
+            <button type="button" class="btn desktop-only-btn" style="display:none; height:34px;" onclick="browseWorkDir()">选择</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Web 操作界面地址</label>
+          <input type="text" id="editWebUrl" class="input mono" placeholder="可选，如：http://127.0.0.1:5000（纯后台服务留空）" />
+        </div>
+
+        <div class="field-grid-2">
+          <div class="field">
+            <label>Web 用户名（可选）</label>
+            <input type="text" id="editWebUsername" class="input" placeholder="仅需密码时留空即可" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>Web 登录密码（可选）</label>
+            <div class="input-row">
+              <input type="password" id="editWebPassword" class="input" placeholder="保存在本机 config.json" autocomplete="new-password" />
+              <button type="button" class="icon-btn bordered" id="togglePwdVisBtn" style="height:34px; width:34px;" onclick="togglePasswordVisible()" title="显示 / 隐藏密码"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-grid-2">
+          <div class="field">
+            <label>开机启动延迟（秒）</label>
+            <input type="number" id="editStartDelay" class="input tabular" value="0" min="0" />
+          </div>
+          <div class="field">
+            <label>崩溃重启延迟（秒）</label>
+            <input type="number" id="editRestartDelay" class="input tabular" value="5" min="1" />
+          </div>
+        </div>
+
+        <div class="switch-card-grid">
+          <div class="switch-card" onclick="toggleFormSwitch('editAutoStart')">
+            <div class="switch-card-text">
+              <span class="switch-card-title">随启动器自启</span>
+              <span class="switch-card-sub">启动 WinPulse 时自动拉起</span>
+            </div>
+            <div class="switch active" id="editAutoStart"></div>
+          </div>
+          <div class="switch-card" onclick="toggleFormSwitch('editAutoRestart')">
+            <div class="switch-card-text">
+              <span class="switch-card-title">崩溃自动守护</span>
+              <span class="switch-card-sub">异常退出后自动尝试重启</span>
+            </div>
+            <div class="switch active" id="editAutoRestart"></div>
+          </div>
+        </div>
+
+        <div class="switch-card" onclick="toggleFormSwitch('editWebAutoLogin')">
+          <div class="switch-card-text">
+            <span class="switch-card-title">打开 Web 时自动登录</span>
+            <span class="switch-card-sub">填写了 Web 密码后，切换进入界面时自动填入并提交</span>
+          </div>
+          <div class="switch active" id="editWebAutoLogin"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeEditModal()">取消</button>
+        <button class="btn btn-primary" onclick="saveProgram()">保存配置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 自定义深色删除确认弹窗 ================= -->
+  <div class="modal-backdrop" id="confirmModal" onclick="handleBackdropClick(event, 'confirmModal')">
+    <div class="modal-dialog confirm-dialog">
+      <div class="modal-header">
+        <h2>移除服务</h2>
+        <button class="icon-btn" onclick="closeConfirmModal()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="color: var(--text-secondary); font-size: 13px; line-height: 1.6;"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeConfirmModal()">取消</button>
+        <button class="btn btn-danger-solid" id="confirmOkBtn">确认移除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 轻提示栈 -->
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script>
+    /* ================= 统一线性 SVG 图标库 ================= */
+    const ICONS = {
+      play: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>`,
+      stop: `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="5" y="5" rx="2"/></svg>`,
+      restart: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>`,
+      terminal: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>`,
+      globe: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>`,
+      edit: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`,
+      trash: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
+      eraser: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>`,
+      copy: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`,
+      external: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>`,
+      arrowDown: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>`,
+      search: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+      check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
+      alert: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>`,
+      key: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>`,
+      eye: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>`,
+      eyeOff: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>`
+    };
+
+    /* ================= 应用状态 ================= */
+    let currentPrograms = [];
+    let activeTabId = 'overview';
+    const wsConnections = {};
+    const activeSubViews = {};
+    const autoScrollState = {};
+    const filterTerms = {};
+    const loadedIframeUrls = {};
+    const autoLoginTried = {};
+    const pendingLoginFallback = {};
+    const pendingRetryState = {};
+    let pendingConfirmFn = null;
+    const MAX_LOG_NODES = 2000;
+
+    /* ================= 工具函数 ================= */
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function stripAnsi(str) {
+      return str.replace(/\x1B\[[0-?]*[ -/]*[@-~]/g, '');
+    }
+
+    function formatUptime(seconds) {
+      if (!seconds || seconds <= 0) return '-';
+      const d = Math.floor(seconds / 86400);
+      const h = Math.floor((seconds % 86400) / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = seconds % 60;
+      if (d > 0) return `${d}d ${h}h`;
+      if (h > 0) return `${h}h ${m}m`;
+      if (m > 0) return `${m}m ${s}s`;
+      return `${s}s`;
+    }
+
+    function getStatusInfo(status) {
+      if (status === 'running') return { text: '运行中', cls: 'running' };
+      if (status === 'external') return { text: '外部运行', cls: 'external' };
+      if (status === 'starting') return { text: '启动中', cls: 'starting' };
+      if (status === 'crashed') return { text: '异常退出', cls: 'crashed' };
+      return { text: '已停止', cls: 'stopped' };
+    }
+
+    function isProgramActive(p) {
+      return !!p && (p.status === 'running' || p.status === 'external');
+    }
+
+    /* ================= Toast 轻提示 ================= */
+    function showToast(message, type = 'ok') {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      const iconCls = type === 'err' ? 'toast-icon-err' : (type === 'info' ? 'toast-icon-info' : 'toast-icon-ok');
+      const iconSvg = type === 'err' ? ICONS.alert : ICONS.check;
+      el.innerHTML = `<span class="${iconCls}" style="display:inline-flex;">${iconSvg}</span><span>${escapeHtml(message)}</span>`;
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('out');
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    /* ================= 侧边栏折叠 ================= */
+    function toggleSidebar() {
+      const sb = document.getElementById('sidebar');
+      sb.classList.toggle('collapsed');
+      try {
+        localStorage.setItem('winpulse_sidebar_collapsed', sb.classList.contains('collapsed') ? '1' : '0');
+      } catch (e) {}
+    }
+
+    (function restoreSidebar() {
+      try {
+        if (localStorage.getItem('winpulse_sidebar_collapsed') === '1') {
+          document.getElementById('sidebar').classList.add('collapsed');
+        }
+      } catch (e) {}
+    })();
+
+    /* ================= 探测桌面原生文件选择能力 ================= */
+    function checkDesktopApi() {
+      if (window.pywebview && window.pywebview.api) {
+        document.querySelectorAll('.desktop-only-btn').forEach(b => b.style.display = 'inline-flex');
+      }
+    }
+    window.addEventListener('pywebviewready', checkDesktopApi);
+
+    async function browseExeFile() {
+      if (!window.pywebview || !window.pywebview.api) return;
+      const curCwd = document.getElementById('editCwd').value.trim();
+      const chosen = await window.pywebview.api.browse_file(curCwd);
+      if (chosen) {
+        document.getElementById('editCmd').value = chosen;
+        if (!curCwd) {
+          const idx = Math.max(chosen.lastIndexOf('\\'), chosen.lastIndexOf('/'));
+          if (idx > 0) document.getElementById('editCwd').value = chosen.slice(0, idx);
+        }
+      }
+    }
+
+    async function browseWorkDir() {
+      if (!window.pywebview || !window.pywebview.api) return;
+      const curCwd = document.getElementById('editCwd').value.trim();
+      const chosen = await window.pywebview.api.browse_folder(curCwd);
+      if (chosen) {
+        document.getElementById('editCwd').value = chosen;
+      }
+    }
+
+    /* ================= Tab 与子视图切换 ================= */
+    function switchTab(tabId, targetSubView) {
+      activeTabId = tabId;
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.pane').forEach(el => el.classList.remove('active'));
+
+      const navEl = document.getElementById(tabId === 'overview' ? 'nav-overview' : `nav-${tabId}`);
+      const paneEl = document.getElementById(`pane-${tabId}`);
+      if (navEl) navEl.classList.add('active');
+      if (paneEl) paneEl.classList.add('active');
+
+      if (tabId !== 'overview') {
+        connectTerminalWs(tabId);
+        const prog = currentPrograms.find(x => x.id === tabId);
+        const preferred = targetSubView || activeSubViews[tabId] || 'term';
+        // 如果没有 web_url 强制回退到 term
+        const finalMode = (preferred === 'web' && prog && prog.web_url) ? 'web' : 'term';
+        switchSubView(tabId, finalMode);
+      }
+    }
+
+    function switchSubView(procId, mode) {
+      activeSubViews[procId] = mode;
+      const segTerm = document.getElementById(`seg-term-${procId}`);
+      const segWeb = document.getElementById(`seg-web-${procId}`);
+      const termWrap = document.getElementById(`term-wrap-${procId}`);
+      const webWrap = document.getElementById(`web-wrap-${procId}`);
+      const termTools = document.getElementById(`tools-term-${procId}`);
+      const webTools = document.getElementById(`tools-web-${procId}`);
+
+      if (mode === 'web') {
+        if (segTerm) segTerm.classList.remove('active');
+        if (segWeb) segWeb.classList.add('active');
+        if (termWrap) termWrap.style.display = 'none';
+        if (webWrap) webWrap.classList.add('active');
+        if (termTools) termTools.style.display = 'none';
+        if (webTools) webTools.style.display = 'inline-flex';
+        syncWebViewState(procId);
+      } else {
+        if (segTerm) segTerm.classList.add('active');
+        if (segWeb) segWeb.classList.remove('active');
+        if (termWrap) {
+          termWrap.style.display = 'block';
+          if (autoScrollState[procId] !== false) {
+            termWrap.scrollTop = termWrap.scrollHeight;
+          }
+        }
+        if (webWrap) webWrap.classList.remove('active');
+        if (termTools) termTools.style.display = 'inline-flex';
+        if (webTools) webTools.style.display = 'none';
+      }
+    }
+
+    function syncWebViewState(procId) {
+      const p = currentPrograms.find(x => x.id === procId);
+      if (!p || !p.web_url) return;
+      const iframe = document.getElementById(`iframe-${procId}`);
+      const empty = document.getElementById(`web-empty-${procId}`);
+      if (isProgramActive(p)) {
+        if (empty) empty.style.display = 'none';
+        if (iframe) {
+          iframe.style.display = 'block';
+          if (loadedIframeUrls[procId] !== p.web_url) {
+            autoLoginTried[procId] = false;
+            iframe.src = p.web_url;
+            loadedIframeUrls[procId] = p.web_url;
+          }
+        }
+      } else {
+        autoLoginTried[procId] = false;
+        if (iframe) iframe.style.display = 'none';
+        if (empty) empty.style.display = 'flex';
+      }
+    }
+
+    function reloadIframe(procId) {
+      const p = currentPrograms.find(x => x.id === procId);
+      const iframe = document.getElementById(`iframe-${procId}`);
+      if (iframe && p && p.web_url) {
+        autoLoginTried[procId] = false;
+        iframe.src = p.web_url;
+        loadedIframeUrls[procId] = p.web_url;
+        showToast('正在刷新网页...', 'info');
+      }
+    }
+
+    function handleIframeLoaded(procId) {
+      const p = currentPrograms.find(x => x.id === procId);
+      if (!p || !isProgramActive(p) || !p.web_url || !p.web_password || !p.web_auto_login) return;
+      if (autoLoginTried[procId]) return;
+      autoLoginTried[procId] = true;
+      pendingRetryState[procId] = true;
+      setTimeout(() => {
+        const latest = currentPrograms.find(x => x.id === procId);
+        if (!latest || !isProgramActive(latest) || !latest.web_password || !latest.web_auto_login) return;
+        triggerAutoLogin(procId, false);
+      }, 700);
+    }
+
+    function triggerAutoLogin(procId, manual = true) {
+      const p = currentPrograms.find(x => x.id === procId);
+      if (!p || !p.web_password) {
+        if (manual) showToast('请先在配置中填写 Web 登录密码', 'info');
+        return;
+      }
+      const iframe = document.getElementById(`iframe-${procId}`);
+      if (!iframe || !iframe.contentWindow || !isProgramActive(p)) {
+        if (manual) {
+          navigator.clipboard.writeText(p.web_password);
+          showToast('服务未就绪，已复制密码到剪贴板', 'info');
+        }
+        return;
+      }
+
+      if (manual) {
+        clearTimeout(pendingLoginFallback[procId]);
+        pendingLoginFallback[procId] = setTimeout(() => {
+          delete pendingLoginFallback[procId];
+          navigator.clipboard.writeText(p.web_password);
+          showToast('已复制密码到剪贴板，请直接粘贴', 'info');
+        }, 800);
+      }
+
+      try {
+        iframe.contentWindow.postMessage({
+          type: 'winpulse-autofill',
+          procId: procId,
+          username: p.web_username || '',
+          password: p.web_password,
+          manual: !!manual
+        }, '*');
+      } catch (err) {
+        if (manual) {
+          clearTimeout(pendingLoginFallback[procId]);
+          navigator.clipboard.writeText(p.web_password);
+          showToast('已复制密码到剪贴板，请直接粘贴', 'info');
+        }
+      }
+    }
+
+    window.addEventListener('message', (e) => {
+      const d = e.data;
+      if (!d || d.type !== 'winpulse-autofill-result') return;
+      const procId = d.procId;
+      const hasManualPending = !!pendingLoginFallback[procId];
+      if (hasManualPending) {
+        clearTimeout(pendingLoginFallback[procId]);
+        delete pendingLoginFallback[procId];
+      }
+
+      if (d.ok) {
+        pendingRetryState[procId] = false;
+        showToast('已自动填入密码并登录');
+      } else if (d.reason === 'no-password-input') {
+        if (!hasManualPending && pendingRetryState[procId]) {
+          pendingRetryState[procId] = false;
+          setTimeout(() => {
+            const latest = currentPrograms.find(x => x.id === procId);
+            if (latest && isProgramActive(latest) && latest.web_password && latest.web_auto_login) {
+              triggerAutoLogin(procId, false);
+            }
+          }, 1000);
+        } else if (hasManualPending) {
+          showToast('未检测到登录框（可能已登录）', 'info');
+        }
+      }
+    });
+
+    function openExternalById(procId) {
+      const p = currentPrograms.find(x => x.id === procId);
+      if (p && p.web_url) {
+        window.open(p.web_url, '_blank');
+      }
+    }
+
+    function copyUrlById(procId) {
+      const p = currentPrograms.find(x => x.id === procId);
+      if (p && p.web_url) {
+        navigator.clipboard.writeText(p.web_url);
+        showToast('已复制访问地址');
+      }
+    }
+
+    /* ================= 终端日志渲染与高亮 ================= */
+    function createLogLineNode(rawText, procId) {
+      const cleaned = stripAnsi(rawText);
+      const div = document.createElement('div');
+      div.className = 'log-line mono';
+      div.dataset.raw = cleaned.toLowerCase();
+
+      // 解析时间戳 [2026-11-22 18:00:00]
+      const tsMatch = cleaned.match(/^(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\])\s*(.*)$/);
+      let body = cleaned;
+      let tsHtml = '';
+      if (tsMatch) {
+        tsHtml = `<span class="log-ts">${escapeHtml(tsMatch[1])}</span>`;
+        body = tsMatch[2];
+      }
+
+      // 语义级别高亮
+      const lower = body.toLowerCase();
+      if (body.startsWith('---') || body.startsWith('进程已启动') || body.startsWith('已停止') || body.startsWith('将在 ')) {
+        div.classList.add('is-sys');
+      } else if (/(error|fatal|exception|err\b|fail|失败|错误|eaddrinuse)/i.test(lower)) {
+        div.classList.add('is-error');
+      } else if (/(warn|警告)/i.test(lower)) {
+        div.classList.add('is-warn');
+      } else if (/(listening|ready|started|成功|就绪|\[info\]|ok\b)/i.test(lower)) {
+        div.classList.add('is-info');
+      }
+
+      div.innerHTML = `${tsHtml}${escapeHtml(body)}`;
+
+      // 应用当前过滤词
+      const term = filterTerms[procId];
+      if (term && !div.dataset.raw.includes(term)) {
+        div.classList.add('hidden-filter');
+      }
+      return div;
+    }
+
+    function filterTerminalLogs(procId, value) {
+      const term = (value || '').trim().toLowerCase();
+      filterTerms[procId] = term;
+      const box = document.getElementById(`term-wrap-${procId}`);
+      if (!box) return;
+      const lines = box.querySelectorAll('.log-line');
+      lines.forEach(line => {
+        if (!term || (line.dataset.raw && line.dataset.raw.includes(term))) {
+          line.classList.remove('hidden-filter');
+        } else {
+          line.classList.add('hidden-filter');
+        }
+      });
+    }
+
+    function toggleAutoScroll(procId) {
+      const next = autoScrollState[procId] === false;
+      autoScrollState[procId] = next;
+      const btn = document.getElementById(`autoscroll-btn-${procId}`);
+      if (btn) btn.classList.toggle('active-toggle', next);
+      if (next) {
+        const box = document.getElementById(`term-wrap-${procId}`);
+        if (box) box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    function connectTerminalWs(procId) {
+      if (wsConnections[procId] && (wsConnections[procId].readyState === WebSocket.OPEN || wsConnections[procId].readyState === WebSocket.CONNECTING)) {
+        return;
+      }
+      const box = document.getElementById(`term-wrap-${procId}`);
+      if (!box) return;
+
+      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${proto}//${window.location.host}/ws/logs/${procId}`);
+
+      ws.onmessage = (e) => {
+        const emptyHint = box.querySelector('.term-empty');
+        if (emptyHint) emptyHint.remove();
+
+        const node = createLogLineNode(e.data, procId);
+        box.appendChild(node);
+
+        // 限制最大行数防止内存膨胀
+        while (box.childElementCount > MAX_LOG_NODES) {
+          box.removeChild(box.firstElementChild);
+        }
+
+        if (autoScrollState[procId] !== false) {
+          box.scrollTop = box.scrollHeight;
+        }
+      };
+      ws.onclose = () => {
+        delete wsConnections[procId];
+      };
+      wsConnections[procId] = ws;
+    }
+
+    /* ================= 数据拉取与精细增量 DOM 更新（零闪烁！） ================= */
+    async function fetchStatus(manual = false) {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+
+        // 1. 更新系统指标
+        const cpu = data.system.cpu_percent;
+        const memPct = data.system.memory_percent;
+        const runCnt = data.launcher.running_programs;
+        const totCnt = data.launcher.total_programs;
+        const activeRatio = totCnt > 0 ? Math.round((runCnt / totCnt) * 100) : 0;
+
+        document.getElementById('kpiCpu').textContent = `${cpu}%`;
+        document.getElementById('kpiCpuBar').style.width = `${Math.min(100, cpu)}%`;
+        document.getElementById('kpiMemPct').textContent = `${memPct}%`;
+        document.getElementById('kpiMemDetail').textContent = `${data.system.memory_used_gb} / ${data.system.memory_total_gb} GB`;
+        document.getElementById('kpiMemBar').style.width = `${Math.min(100, memPct)}%`;
+        document.getElementById('kpiActive').textContent = `${runCnt} / ${totCnt}`;
+        document.getElementById('kpiActiveBar').style.width = `${activeRatio}%`;
+        document.getElementById('serviceCountTag').textContent = `${totCnt}`;
+
+        // 侧边栏迷你指标
+        document.getElementById('navRunningBadge').textContent = `${runCnt}/${totCnt}`;
+        document.getElementById('miniCpuVal').textContent = `${Math.round(cpu)}%`;
+        document.getElementById('miniCpuBar').style.width = `${Math.min(100, cpu)}%`;
+        document.getElementById('miniMemVal').textContent = `${Math.round(memPct)}%`;
+        document.getElementById('miniMemBar').style.width = `${Math.min(100, memPct)}%`;
+
+        // 自启开关
+        document.getElementById('autostartIndicator').classList.toggle('active', !!data.launcher.autostart);
+
+        currentPrograms = data.programs;
+        syncSidebarAndPanes(data.programs);
+        syncOverviewCards(data.programs);
+        updateServiceToolbars(data.programs);
+
+        if (manual) showToast('状态已刷新', 'info');
+      } catch (err) {
+        console.error('fetch status error:', err);
+      }
+    }
+
+    function syncSidebarAndPanes(programs) {
+      const listEl = document.getElementById('sidebarServiceList');
+      const mainEl = document.getElementById('mainContainer');
+      const activeIds = new Set(programs.map(p => p.id));
+
+      // 清理已移除的项
+      Array.from(listEl.querySelectorAll('.nav-item[data-id]')).forEach(el => {
+        const pid = el.dataset.id;
+        if (!activeIds.has(pid)) {
+          el.remove();
+          const pane = document.getElementById(`pane-${pid}`);
+          if (pane) pane.remove();
+          if (wsConnections[pid]) {
+            wsConnections[pid].close();
+            delete wsConnections[pid];
+          }
+          delete loadedIframeUrls[pid];
+          if (activeTabId === pid) switchTab('overview');
+        }
+      });
+
+      programs.forEach(p => {
+        const st = getStatusInfo(p.status);
+        const isActive = isProgramActive(p);
+        const firstChar = (p.name || '?').trim().charAt(0).toUpperCase();
+
+        // 1. 增量更新侧边栏导航项
+        let navItem = document.getElementById(`nav-${p.id}`);
+        if (!navItem) {
+          navItem = document.createElement('div');
+          navItem.id = `nav-${p.id}`;
+          navItem.className = `nav-item ${activeTabId === p.id ? 'active' : ''}`;
+          navItem.dataset.id = p.id;
+          navItem.onclick = () => switchTab(p.id);
+          navItem.innerHTML = `
+            <span class="status-dot expanded-dot"></span>
+            <span class="collapsed-avatar">
+              <span class="avatar-char"></span>
+              <span class="mini-dot"></span>
+            </span>
+            <span class="nav-item-label"></span>
+            <div class="nav-item-meta">
+              <span class="nav-web-hint" title="含内嵌 Web 界面">${ICONS.globe}</span>
+              <button class="nav-quick-btn" title="快捷启停"></button>
+            </div>
+          `;
+          listEl.appendChild(navItem);
+        }
+
+        navItem.title = `${p.name} (${st.text})`;
+        navItem.querySelector('.expanded-dot').className = `status-dot expanded-dot ${st.cls}`;
+        navItem.querySelector('.avatar-char').textContent = firstChar;
+        navItem.querySelector('.mini-dot').className = `mini-dot ${st.cls}`;
+        navItem.querySelector('.nav-item-label').textContent = p.name;
+        navItem.querySelector('.nav-web-hint').style.display = p.web_url ? 'inline-flex' : 'none';
+
+        const qBtn = navItem.querySelector('.nav-quick-btn');
+        const nextMode = isActive ? 'stop' : 'start';
+        if (qBtn.dataset.mode !== nextMode) {
+          qBtn.dataset.mode = nextMode;
+          qBtn.innerHTML = isActive ? ICONS.stop : ICONS.play;
+          qBtn.title = isActive ? '停止服务' : '启动服务';
+          qBtn.onclick = (ev) => {
+            ev.stopPropagation();
+            isActive ? stopProgram(p.id) : startProgram(p.id);
+          };
+        }
+
+        // 2. 创建专属工作台 Pane（单行 48px 顶栏 + 全高视窗）
+        let pane = document.getElementById(`pane-${p.id}`);
+        if (!pane) {
+          autoScrollState[p.id] = true;
+          pane = document.createElement('section');
+          pane.id = `pane-${p.id}`;
+          pane.className = `pane ${activeTabId === p.id ? 'active' : ''}`;
+          pane.innerHTML = `
+            <header class="topbar">
+              <div class="topbar-left">
+                <span class="status-dot" id="pane-dot-${p.id}"></span>
+                <span class="topbar-title" id="pane-name-${p.id}">${escapeHtml(p.name)}</span>
+                <span class="status-pill stopped" id="pane-pill-${p.id}">已停止</span>
+                <div class="topbar-inline-stats tabular" id="pane-stats-${p.id}">PID - · 0% · 0 MB</div>
+              </div>
+
+              <div class="topbar-center">
+                <div class="segmented" id="seg-ctrl-${p.id}" style="${p.web_url ? '' : 'display:none;'}">
+                  <button class="seg-btn active" id="seg-term-${p.id}" onclick="switchSubView('${p.id}', 'term')">
+                    ${ICONS.terminal} 终端
+                  </button>
+                  <button class="seg-btn" id="seg-web-${p.id}" onclick="switchSubView('${p.id}', 'web')">
+                    ${ICONS.globe} Web
+                  </button>
+                </div>
+              </div>
+
+              <div class="topbar-right">
+                <button class="btn btn-sm btn-success-soft" id="pane-toggle-btn-${p.id}"></button>
+                <button class="icon-btn bordered" id="pane-ext-stop-btn-${p.id}" style="display:none;" onclick="stopProgram('${p.id}')" title="停止外部进程">${ICONS.stop}</button>
+                <button class="icon-btn bordered" onclick="restartProgram('${p.id}')" title="重启服务">${ICONS.restart}</button>
+
+                <div class="divider-v"></div>
+
+                <!-- 终端子视图专属工具 -->
+                <div id="tools-term-${p.id}" style="display:inline-flex; align-items:center; gap:5px;">
+                  <div class="term-search-box">
+                    ${ICONS.search}
+                    <input type="text" class="term-search-input" placeholder="过滤日志..." oninput="filterTerminalLogs('${p.id}', this.value)" />
+                  </div>
+                  <button class="icon-btn bordered active-toggle" id="autoscroll-btn-${p.id}" onclick="toggleAutoScroll('${p.id}')" title="自动滚动到底部">${ICONS.arrowDown}</button>
+                  <button class="icon-btn bordered" onclick="copyTerminalText('${p.id}')" title="复制全部日志">${ICONS.copy}</button>
+                  <button class="icon-btn bordered" onclick="clearLogs('${p.id}')" title="清空日志">${ICONS.eraser}</button>
+                </div>
+
+                <!-- Web 子视图专属工具（融合在单行顶栏，零额外纵向占位！） -->
+                <div id="tools-web-${p.id}" style="display:none; align-items:center; gap:5px;">
+                  <div class="web-url-chip mono" id="web-url-chip-${p.id}" onclick="copyUrlById('${p.id}')" title="点击复制地址">
+                    <span>${escapeHtml(p.web_url || '')}</span>
+                  </div>
+                  <button class="btn btn-sm btn-ghost" id="web-autologin-btn-${p.id}" style="${p.web_password ? '' : 'display:none;'} color: var(--accent-text);" onclick="triggerAutoLogin('${p.id}', true)" title="自动填入保存的密码并登录">${ICONS.key} 一键登录</button>
+                  <button class="icon-btn bordered" onclick="reloadIframe('${p.id}')" title="刷新网页">${ICONS.restart}</button>
+                  <button class="icon-btn bordered" onclick="openExternalById('${p.id}')" title="在外部默认浏览器打开">${ICONS.external}</button>
+                </div>
+
+                <div class="divider-v"></div>
+                <button class="icon-btn bordered" onclick="openEditModal('${p.id}')" title="编辑程序配置">${ICONS.edit}</button>
+              </div>
+            </header>
+
+            <!-- 终端控制台主体 -->
+            <div class="terminal-wrap" id="term-wrap-${p.id}">
+              <div class="term-empty">
+                ${ICONS.terminal}
+                <span>暂无实时日志输出，启动服务后将在此实时滚动显示</span>
+              </div>
+            </div>
+
+            <!-- 内嵌 Web 视窗主体 -->
+            <div class="web-wrap" id="web-wrap-${p.id}">
+              <div class="web-empty" id="web-empty-${p.id}">
+                <div class="web-empty-icon">${ICONS.globe}</div>
+                <h3>服务当前未运行</h3>
+                <p>启动该服务后，内嵌操作界面（<span class="mono" id="web-empty-url-${p.id}">${escapeHtml(p.web_url || '')}</span>）将自动加载。</p>
+                <button class="btn btn-primary" onclick="startProgram('${p.id}')">${ICONS.play} 立即启动服务</button>
+              </div>
+              <iframe class="web-iframe" id="iframe-${p.id}" style="display:none;" onload="handleIframeLoaded('${p.id}')"></iframe>
+            </div>
+          `;
+          mainEl.appendChild(pane);
+        }
+      });
+    }
+
+    function updateServiceToolbars(programs) {
+      programs.forEach(p => {
+        const st = getStatusInfo(p.status);
+        const isRunning = p.status === 'running';
+        const isExternal = p.status === 'external';
+
+        const dot = document.getElementById(`pane-dot-${p.id}`);
+        const nameEl = document.getElementById(`pane-name-${p.id}`);
+        const pill = document.getElementById(`pane-pill-${p.id}`);
+        const stats = document.getElementById(`pane-stats-${p.id}`);
+        const segCtrl = document.getElementById(`seg-ctrl-${p.id}`);
+        const urlChip = document.getElementById(`web-url-chip-${p.id}`);
+        const autoLoginBtn = document.getElementById(`web-autologin-btn-${p.id}`);
+        const emptyUrl = document.getElementById(`web-empty-url-${p.id}`);
+        const toggleBtn = document.getElementById(`pane-toggle-btn-${p.id}`);
+        const extStopBtn = document.getElementById(`pane-ext-stop-btn-${p.id}`);
+        const termEmptySpan = document.querySelector(`#term-wrap-${p.id} .term-empty span`);
+
+        if (dot) dot.className = `status-dot ${st.cls}`;
+        if (nameEl && nameEl.textContent !== p.name) nameEl.textContent = p.name;
+        if (pill) {
+          pill.className = `status-pill ${st.cls}`;
+          pill.textContent = st.text;
+        }
+        if (stats) {
+          stats.textContent = `PID ${p.pid || '-'} · ${p.cpu_percent}% · ${p.memory_mb} MB · ${formatUptime(p.uptime_seconds)}`;
+        }
+        if (segCtrl) {
+          segCtrl.style.display = p.web_url ? 'inline-flex' : 'none';
+          if (!p.web_url && activeSubViews[p.id] === 'web') {
+            switchSubView(p.id, 'term');
+          }
+        }
+        if (urlChip) {
+          const span = urlChip.querySelector('span');
+          if (span && span.textContent !== (p.web_url || '')) {
+            span.textContent = p.web_url || '';
+          }
+        }
+        if (autoLoginBtn) {
+          autoLoginBtn.style.display = p.web_password ? 'inline-flex' : 'none';
+        }
+        if (emptyUrl) emptyUrl.textContent = p.web_url || '';
+        if (extStopBtn) {
+          extStopBtn.style.display = isExternal ? 'inline-flex' : 'none';
+        }
+        if (termEmptySpan) {
+          termEmptySpan.textContent = isExternal
+            ? `检测到服务已在外部运行 (PID ${p.pid})，无法直接读取旧窗口输出；点击右上角「接管重启」即可捕获实时日志`
+            : '暂无实时日志输出，启动服务后将在此实时滚动显示';
+        }
+
+        // 仅在状态变化时更新启停按钮，避免悬停闪烁
+        if (toggleBtn) {
+          const mode = isRunning ? 'stop' : (isExternal ? 'takeover' : 'start');
+          if (toggleBtn.dataset.mode !== mode) {
+            toggleBtn.dataset.mode = mode;
+            if (isRunning) {
+              toggleBtn.className = 'btn btn-sm btn-danger-soft';
+              toggleBtn.innerHTML = `${ICONS.stop} 停止`;
+              toggleBtn.title = '停止当前服务';
+              toggleBtn.onclick = () => stopProgram(p.id);
+            } else if (isExternal) {
+              toggleBtn.className = 'btn btn-sm btn-cyan-soft';
+              toggleBtn.innerHTML = `${ICONS.restart} 接管重启`;
+              toggleBtn.title = '结束外部旧进程并由 WinPulse 重新拉起，以便查看实时日志';
+              toggleBtn.onclick = () => startProgram(p.id);
+            } else {
+              toggleBtn.className = 'btn btn-sm btn-success-soft';
+              toggleBtn.innerHTML = `${ICONS.play} 启动`;
+              toggleBtn.title = '启动服务';
+              toggleBtn.onclick = () => startProgram(p.id);
+            }
+          }
+        }
+
+        if (activeSubViews[p.id] === 'web') {
+          syncWebViewState(p.id);
+        }
+      });
+    }
+
+    /* ================= 概览卡片精细增量渲染（绝不暴力重绘 DOM！） ================= */
+    function syncOverviewCards(programs) {
+      const grid = document.getElementById('cardsGrid');
+      if (!programs || programs.length === 0) {
+        if (!grid.querySelector('.empty-state')) {
+          grid.innerHTML = `
+            <div class="empty-state">
+              <div style="color: var(--text-faint);">${ICONS.terminal}</div>
+              <div>还没有托管的程序或脚本</div>
+              <button class="btn btn-primary btn-sm" onclick="openAddModal()">添加第一个程序</button>
+            </div>
+          `;
+        }
+        return;
+      }
+
+      const empty = grid.querySelector('.empty-state');
+      if (empty) empty.remove();
+
+      const activeIds = new Set(programs.map(p => p.id));
+      Array.from(grid.querySelectorAll('.svc-card[data-card-id]')).forEach(card => {
+        if (!activeIds.has(card.dataset.cardId)) card.remove();
+      });
+
+      programs.forEach(p => {
+        const st = getStatusInfo(p.status);
+        const isRunning = p.status === 'running';
+        const isExternal = p.status === 'external';
+        let card = grid.querySelector(`.svc-card[data-card-id="${p.id}"]`);
+
+        if (!card) {
+          card = document.createElement('div');
+          card.className = 'svc-card';
+          card.dataset.cardId = p.id;
+          card.innerHTML = `
+            <div class="svc-head">
+              <div class="svc-identity">
+                <span class="status-dot"></span>
+                <div style="min-width:0;">
+                  <div class="svc-name"></div>
+                  <div class="svc-cmd mono"></div>
+                </div>
+              </div>
+              <span class="status-pill"></span>
+            </div>
+
+            <div class="svc-metrics">
+              <div class="svc-metric-cell">
+                <span class="svc-metric-label">PID</span>
+                <span class="svc-metric-val tabular m-pid">-</span>
+              </div>
+              <div class="svc-metric-cell">
+                <span class="svc-metric-label">CPU / 内存</span>
+                <span class="svc-metric-val tabular m-res">0% · 0 MB</span>
+              </div>
+              <div class="svc-metric-cell">
+                <span class="svc-metric-label">运行时长</span>
+                <span class="svc-metric-val tabular m-up">-</span>
+              </div>
+            </div>
+
+            <div class="svc-tags"></div>
+
+            <div class="svc-footer">
+              <div class="svc-actions-left">
+                <button class="btn btn-sm card-toggle-btn"></button>
+                <button class="icon-btn bordered card-ext-stop-btn" style="display:none;" title="停止外部进程">${ICONS.stop}</button>
+                <button class="icon-btn bordered card-restart-btn" title="重启">${ICONS.restart}</button>
+                <button class="btn btn-sm btn-ghost card-term-btn">${ICONS.terminal} 终端</button>
+                <button class="btn btn-sm btn-ghost card-web-btn" style="color: var(--accent-text);">${ICONS.globe} Web</button>
+              </div>
+              <div class="svc-actions-right">
+                <button class="icon-btn card-edit-btn" title="编辑配置">${ICONS.edit}</button>
+                <button class="icon-btn danger-hover card-del-btn" title="移除服务">${ICONS.trash}</button>
+              </div>
+            </div>
+          `;
+          card.querySelector('.card-ext-stop-btn').onclick = () => stopProgram(p.id);
+          card.querySelector('.card-restart-btn').onclick = () => restartProgram(p.id);
+          card.querySelector('.card-term-btn').onclick = () => switchTab(p.id, 'term');
+          card.querySelector('.card-web-btn').onclick = () => switchTab(p.id, 'web');
+          card.querySelector('.card-edit-btn').onclick = () => openEditModal(p.id);
+          card.querySelector('.card-del-btn').onclick = () => askDeleteProgram(p.id);
+          grid.appendChild(card);
+        }
+
+        // 增量更新文本与状态
+        card.querySelector('.status-dot').className = `status-dot ${st.cls}`;
+        card.querySelector('.svc-name').textContent = p.name;
+        const cmdFull = `${p.cmd}${p.args ? ' ' + p.args : ''}`;
+        const cmdEl = card.querySelector('.svc-cmd');
+        if (cmdEl.textContent !== cmdFull) {
+          cmdEl.textContent = cmdFull;
+          cmdEl.title = cmdFull;
+        }
+
+        const pill = card.querySelector('.status-pill');
+        pill.className = `status-pill ${st.cls}`;
+        pill.textContent = st.text;
+
+        card.querySelector('.m-pid').textContent = p.pid || '-';
+        card.querySelector('.m-res').textContent = `${p.cpu_percent}% · ${p.memory_mb} MB`;
+        card.querySelector('.m-up').textContent = formatUptime(p.uptime_seconds);
+
+        // 标签仅在签名变化时重绘
+        const tagSig = `${p.auto_start}|${p.auto_restart}|${!!p.web_url}|${p.start_delay}|${p.restart_count}`;
+        const tagsEl = card.querySelector('.svc-tags');
+        if (tagsEl.dataset.sig !== tagSig) {
+          tagsEl.dataset.sig = tagSig;
+          let html = '';
+          if (p.auto_start) html += `<span class="meta-tag accent">开机自启</span>`;
+          if (p.auto_restart) html += `<span class="meta-tag green">崩溃守护</span>`;
+          if (p.web_url) html += `<span class="meta-tag">Web 集成</span>`;
+          if (p.start_delay > 0) html += `<span class="meta-tag tabular">延迟 ${p.start_delay}s</span>`;
+          if (p.restart_count > 0) html += `<span class="meta-tag warn tabular">已拉起 ${p.restart_count} 次</span>`;
+          tagsEl.innerHTML = html;
+        }
+
+        // 仅在状态变化时切换启停按钮
+        const toggleBtn = card.querySelector('.card-toggle-btn');
+        const btnMode = isRunning ? 'stop' : (isExternal ? 'takeover' : 'start');
+        if (toggleBtn.dataset.mode !== btnMode) {
+          toggleBtn.dataset.mode = btnMode;
+          if (isRunning) {
+            toggleBtn.className = 'btn btn-sm btn-danger-soft card-toggle-btn';
+            toggleBtn.innerHTML = `${ICONS.stop} 停止`;
+            toggleBtn.title = '停止当前服务';
+            toggleBtn.onclick = () => stopProgram(p.id);
+          } else if (isExternal) {
+            toggleBtn.className = 'btn btn-sm btn-cyan-soft card-toggle-btn';
+            toggleBtn.innerHTML = `${ICONS.restart} 接管重启`;
+            toggleBtn.title = '结束外部进程并由 WinPulse 重新拉起以便查看日志';
+            toggleBtn.onclick = () => startProgram(p.id);
+          } else {
+            toggleBtn.className = 'btn btn-sm btn-success-soft card-toggle-btn';
+            toggleBtn.innerHTML = `${ICONS.play} 启动`;
+            toggleBtn.title = '启动服务';
+            toggleBtn.onclick = () => startProgram(p.id);
+          }
+        }
+        card.querySelector('.card-ext-stop-btn').style.display = isExternal ? 'inline-flex' : 'none';
+        card.querySelector('.card-restart-btn').style.display = isRunning ? 'inline-flex' : 'none';
+        card.querySelector('.card-web-btn').style.display = p.web_url ? 'inline-flex' : 'none';
+      });
+    }
+
+    /* ================= 后端动作调用 ================= */
+    async function startProgram(id) {
+      autoLoginTried[id] = false;
+      await fetch(`/api/programs/${id}/start`, { method: 'POST' });
+      fetchStatus();
+    }
+    async function stopProgram(id) {
+      autoLoginTried[id] = false;
+      await fetch(`/api/programs/${id}/stop`, { method: 'POST' });
+      fetchStatus();
+    }
+    async function restartProgram(id) {
+      autoLoginTried[id] = false;
+      showToast('正在重启服务...', 'info');
+      await fetch(`/api/programs/${id}/restart`, { method: 'POST' });
+      fetchStatus();
+    }
+    async function startAll() {
+      Object.keys(autoLoginTried).forEach(k => { autoLoginTried[k] = false; });
+      await fetch('/api/action/start_all', { method: 'POST' });
+      showToast('已发送全部启动指令');
+      fetchStatus();
+    }
+    async function stopAll() {
+      Object.keys(autoLoginTried).forEach(k => { autoLoginTried[k] = false; });
+      await fetch('/api/action/stop_all', { method: 'POST' });
+      showToast('已停止全部托管服务', 'info');
+      fetchStatus();
+    }
+    async function clearLogs(id) {
+      await fetch(`/api/programs/${id}/logs`, { method: 'DELETE' });
+      const box = document.getElementById(`term-wrap-${id}`);
+      if (box) {
+        box.innerHTML = `<div class="term-empty">${ICONS.terminal}<span>日志已清空</span></div>`;
+      }
+      showToast('控制台日志已清空', 'info');
+    }
+    function copyTerminalText(id) {
+      const box = document.getElementById(`term-wrap-${id}`);
+      if (!box) return;
+      const lines = Array.from(box.querySelectorAll('.log-line:not(.hidden-filter)')).map(el => el.innerText);
+      if (lines.length === 0) {
+        showToast('当前没有可复制的日志', 'info');
+        return;
+      }
+      navigator.clipboard.writeText(lines.join('\n'));
+      showToast(`已复制 ${lines.length} 行日志`);
+    }
+    async function openLogFolder() {
+      await fetch('/api/system/open_log_folder', { method: 'POST' });
+    }
+
+    /* ================= 开机自启开关 ================= */
+    document.getElementById('autostartToggleBtn').addEventListener('click', async () => {
+      const ind = document.getElementById('autostartIndicator');
+      const next = !ind.classList.contains('active');
+      try {
+        const res = await fetch('/api/settings/autostart', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled: next })
+        });
+        const d = await res.json();
+        ind.classList.toggle('active', !!d.autostart);
+        showToast(d.autostart ? '已开启随 Windows 开机自启' : '已关闭开机自启');
+      } catch (err) {
+        showToast('设置开机自启失败', 'err');
+      }
+    });
+
+    /* ================= 添加 / 编辑表单弹窗 ================= */
+    function toggleFormSwitch(id) {
+      document.getElementById(id).classList.toggle('active');
+    }
+
+    function setFormSwitch(id, checked) {
+      document.getElementById(id).classList.toggle('active', !!checked);
+    }
+
+    function togglePasswordVisible(forceHide = false) {
+      const input = document.getElementById('editWebPassword');
+      const btn = document.getElementById('togglePwdVisBtn');
+      if (!input || !btn) return;
+      const show = forceHide ? false : (input.type === 'password');
+      input.type = show ? 'text' : 'password';
+      btn.innerHTML = show ? ICONS.eyeOff : ICONS.eye;
+    }
+
+    function openAddModal() {
+      checkDesktopApi();
+      document.getElementById('modalTitle').textContent = '添加新程序或脚本';
+      document.getElementById('editId').value = '';
+      document.getElementById('editName').value = '';
+      document.getElementById('editCmd').value = '';
+      document.getElementById('editArgs').value = '';
+      document.getElementById('editCwd').value = '';
+      document.getElementById('editWebUrl').value = '';
+      document.getElementById('editWebUsername').value = '';
+      document.getElementById('editWebPassword').value = '';
+      togglePasswordVisible(true);
+      document.getElementById('editStartDelay').value = '0';
+      document.getElementById('editRestartDelay').value = '5';
+      setFormSwitch('editAutoStart', true);
+      setFormSwitch('editAutoRestart', true);
+      setFormSwitch('editWebAutoLogin', true);
+      document.getElementById('editModal').classList.add('active');
+      setTimeout(() => document.getElementById('editName').focus(), 60);
+    }
+
+    function openEditModal(id) {
+      checkDesktopApi();
+      const p = currentPrograms.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('modalTitle').textContent = `配置 · ${p.name}`;
+      document.getElementById('editId').value = p.id;
+      document.getElementById('editName').value = p.name;
+      document.getElementById('editCmd').value = p.cmd;
+      document.getElementById('editArgs').value = p.args || '';
+      document.getElementById('editCwd').value = p.cwd || '';
+      document.getElementById('editWebUrl').value = p.web_url || '';
+      document.getElementById('editWebUsername').value = p.web_username || '';
+      document.getElementById('editWebPassword').value = p.web_password || '';
+      togglePasswordVisible(true);
+      document.getElementById('editStartDelay').value = p.start_delay || 0;
+      document.getElementById('editRestartDelay').value = p.restart_delay || 5;
+      setFormSwitch('editAutoStart', p.auto_start);
+      setFormSwitch('editAutoRestart', p.auto_restart);
+      setFormSwitch('editWebAutoLogin', p.web_auto_login !== false);
+      document.getElementById('editModal').classList.add('active');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.remove('active');
+    }
+
+    async function saveProgram() {
+      const id = document.getElementById('editId').value;
+      const payload = {
+        name: document.getElementById('editName').value.trim() || '未命名程序',
+        cmd: document.getElementById('editCmd').value.trim(),
+        args: document.getElementById('editArgs').value.trim(),
+        cwd: document.getElementById('editCwd').value.trim(),
+        web_url: document.getElementById('editWebUrl').value.trim(),
+        web_username: document.getElementById('editWebUsername').value.trim(),
+        web_password: document.getElementById('editWebPassword').value,
+        web_auto_login: document.getElementById('editWebAutoLogin').classList.contains('active'),
+        start_delay: parseInt(document.getElementById('editStartDelay').value, 10) || 0,
+        restart_delay: parseInt(document.getElementById('editRestartDelay').value, 10) || 5,
+        auto_start: document.getElementById('editAutoStart').classList.contains('active'),
+        auto_restart: document.getElementById('editAutoRestart').classList.contains('active'),
+      };
+
+      if (!payload.cmd) {
+        showToast('请填写执行命令或程序路径', 'err');
+        document.getElementById('editCmd').focus();
+        return;
+      }
+
+      try {
+        if (id) {
+          autoLoginTried[id] = false;
+          await fetch(`/api/programs/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          showToast('配置已更新');
+        } else {
+          await fetch('/api/programs', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          showToast(`已添加「${payload.name}」`);
+        }
+        closeEditModal();
+        await fetchStatus();
+      } catch (err) {
+        showToast('保存配置失败', 'err');
+      }
+    }
+
+    /* ================= 自定义删除确认弹窗 ================= */
+    function askDeleteProgram(id) {
+      const p = currentPrograms.find(x => x.id === id);
+      const name = p ? p.name : id;
+      document.getElementById('confirmMessage').innerHTML =
+        `确定要移除服务 <strong style="color:#f4f4f5;">${escapeHtml(name)}</strong> 吗？如果该服务正在运行，将会被同步停止。`;
+      pendingConfirmFn = async () => {
+        await fetch(`/api/programs/${id}`, { method: 'DELETE' });
+        showToast(`已移除「${name}」`, 'info');
+        await fetchStatus();
+      };
+      document.getElementById('confirmModal').classList.add('active');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.remove('active');
+      pendingConfirmFn = null;
+    }
+
+    document.getElementById('confirmOkBtn').addEventListener('click', async () => {
+      const fn = pendingConfirmFn;
+      closeConfirmModal();
+      if (fn) await fn();
+    });
+
+    function handleBackdropClick(event, modalId) {
+      if (event.target.id === modalId) {
+        if (modalId === 'confirmModal') closeConfirmModal();
+      }
+    }
+
+    // Esc 快捷关闭确认弹窗（编辑弹窗仅支持点击右上角 × 或取消按钮关闭，防止误触丢失已填内容）
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeConfirmModal();
+      }
+    });
+
+    /* ================= 启动初始化 ================= */
+    checkDesktopApi();
+    fetchStatus();
+    setInterval(fetchStatus, 2000);
+  </script>
+</body>
+</html>

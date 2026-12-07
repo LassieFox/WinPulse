@@ -1,0 +1,15 @@
+# Web 服务与实时日志流
+fastapi>=0.115.0
+uvicorn>=0.30.0
+websockets>=13.0
+
+# 进程监控与树管理
+psutil>=6.0.0
+
+# Windows 桌面原生窗口与系统托盘
+pywebview>=5.3
+pystray>=0.19.5
+Pillow>=10.0.0
+
+# 打包构建依赖 (仅构建 WinPulse.exe 时需要)
+pyinstaller>=6.10.0

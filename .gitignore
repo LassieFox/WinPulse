@@ -1,0 +1,23 @@
+# Python 编译缓存与虚拟环境
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# PyInstaller 打包产物与临时文件
+build/
+dist/
+*.spec
+
+# 用户本地运行数据（包含个人路径、Web 登录密码、Cookie 与日志）
+config.json
+logs/
+data/
+
+# 编辑器与系统临时文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

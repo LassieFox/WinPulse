@@ -1,0 +1,58 @@
+{
+  "settings": {
+    "port": 18800,
+    "host": "127.0.0.1",
+    "autostart_with_windows": false,
+    "tray_notification": true
+  },
+  "programs": [
+    {
+      "id": "example_exe",
+      "name": "示例：独立桌面服务 (如 Kavita)",
+      "cmd": "C:\\Apps\\Kavita\\Kavita.exe",
+      "args": "",
+      "cwd": "C:\\Apps\\Kavita",
+      "web_url": "http://127.0.0.1:5000",
+      "web_username": "",
+      "web_password": "",
+      "web_auto_login": true,
+      "auto_start": true,
+      "auto_restart": true,
+      "start_delay": 0,
+      "restart_delay": 5,
+      "env": {}
+    },
+    {
+      "id": "example_cli",
+      "name": "示例：命令行工具 (如 FRP)",
+      "cmd": "C:\\Apps\\frp\\frpc.exe",
+      "args": "-c frpc.toml",
+      "cwd": "C:\\Apps\\frp",
+      "web_url": "",
+      "web_username": "",
+      "web_password": "",
+      "web_auto_login": true,
+      "auto_start": true,
+      "auto_restart": true,
+      "start_delay": 3,
+      "restart_delay": 5,
+      "env": {}
+    },
+    {
+      "id": "example_node",
+      "name": "示例：Node.js / Python 脚本服务",
+      "cmd": "python",
+      "args": "-u server.py",
+      "cwd": "D:\\Projects\\my_backend",
+      "web_url": "http://127.0.0.1:8765/docs",
+      "web_username": "",
+      "web_password": "",
+      "web_auto_login": false,
+      "auto_start": true,
+      "auto_restart": true,
+      "start_delay": 0,
+      "restart_delay": 5,
+      "env": {}
+    }
+  ]
+}
